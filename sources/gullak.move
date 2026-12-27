@@ -16,7 +16,7 @@ module gullak::piggy_bank {
     const E_INVALID_GOAL_AMOUNT: u64 = 6;
     const E_PIGGY_BANK_LOCKED: u64 = 7;
     const E_NOT_INITIALIZED: u64 = 8;
-    const E_ALREADY_INITIALIZED: u64 = 9;
+    const E_INVALID_AMOUNT: u64 = 10;
 
     // --- Resources ---
     struct PiggyBankResourceAccount has key {
@@ -44,11 +44,9 @@ module gullak::piggy_bank {
     struct PiggyBankCreatedEvent has drop, store { owner: address, goal_amount: u64, timestamp: u64 }
 
     // --- Entry Functions ---
-    public entry fun initialize_vault(admin: &signer) {
-        let admin_addr = signer::address_of(admin);
-        assert!(!exists<PiggyBankResourceAccount>(admin_addr), error::already_exists(E_ALREADY_INITIALIZED));
-        let seed = b"PIGGY_BANK_VAULT";
-        let (resource_signer, signer_cap) = account::create_resource_account(admin, seed);
+    /// Runs once, automatically, when the module is first published.
+    fun init_module(admin: &signer) {
+        let (resource_signer, signer_cap) = account::create_resource_account(admin, b"PIGGY_BANK_VAULT");
         coin::register<AptosCoin>(&resource_signer);
         move_to(admin, PiggyBankResourceAccount { signer_cap });
     }
@@ -73,6 +71,7 @@ module gullak::piggy_bank {
     ) acquires PiggyBank, PiggyBankResourceAccount {
         let owner = signer::address_of(account);
         assert!(exists<PiggyBank>(owner), error::not_found(E_PIGGY_BANK_NOT_EXISTS));
+        assert!(amount > 0, error::invalid_argument(E_INVALID_AMOUNT));
         let piggy_bank = borrow_global_mut<PiggyBank>(owner);
         let module_address = @gullak;
         let resource_account = borrow_global<PiggyBankResourceAccount>(module_address);
@@ -98,6 +97,7 @@ module gullak::piggy_bank {
         if (piggy_bank.is_locked) {
             assert!(timestamp::now_seconds() >= piggy_bank.unlock_time, error::permission_denied(E_PIGGY_BANK_LOCKED));
         };
+        assert!(amount > 0, error::invalid_argument(E_INVALID_AMOUNT));
         assert!(piggy_bank.balance >= amount, error::invalid_argument(E_INSUFFICIENT_BALANCE));
         let module_address = @gullak;
         let resource_account = borrow_global<PiggyBankResourceAccount>(module_address);
@@ -122,6 +122,7 @@ module gullak::piggy_bank {
         let PiggyBank { owner: _, balance: _, goal_amount: _, created_at: _, last_deposit_at: _, is_locked: _, unlock_time: _, deposit_count: _, } = move_from<PiggyBank>(owner);
     }
 
+    /// Deliberately ignores the time lock: the owner can always recover their own funds.
     public entry fun emergency_withdraw_all(account: &signer) acquires PiggyBank, PiggyBankResourceAccount {
         let owner = signer::address_of(account);
         assert!(exists<PiggyBank>(owner), error::not_found(E_PIGGY_BANK_NOT_EXISTS));
@@ -137,7 +138,12 @@ module gullak::piggy_bank {
         };
     }
 
-    // --- View Functions (All restored) ---
+    #[test_only]
+    public fun init_for_test(admin: &signer) {
+        init_module(admin);
+    }
+
+    // --- View Functions ---
     #[view]
     public fun get_piggy_bank_info(owner: address): (u64, u64, u64, u64, bool, u64, u64) acquires PiggyBank {
         assert!(exists<PiggyBank>(owner), error::not_found(E_PIGGY_BANK_NOT_EXISTS));
@@ -150,7 +156,7 @@ module gullak::piggy_bank {
         borrow_global<PiggyBank>(owner).balance
     }
     #[view]
-    public fun get_vault_balance(owner: address): u64 acquires PiggyBankResourceAccount { // Parameter restored for compatibility
+    public fun get_vault_balance(_owner: address): u64 acquires PiggyBankResourceAccount {
         let module_address = @gullak;
         let resource_account = borrow_global<PiggyBankResourceAccount>(module_address);
         let vault_address = account::get_signer_capability_address(&resource_account.signer_cap);

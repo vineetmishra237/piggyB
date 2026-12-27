@@ -4,12 +4,16 @@ version = "1.0.0"
 authors = []
 
 [addresses]
-gullak = '0x8fdc05f62b24f7e21c7f3e64666f4012813edeafffce50757775d837e11b6d47'
+# Filled in at publish time by scripts/deploy.sh
+gullak = "_"
+
 [dev-addresses]
+gullak = "0xcafe"
 
 [dependencies.AptosFramework]
 git = "https://github.com/aptos-labs/aptos-framework.git"
-rev = "mainnet"
+# Pinned: the moving "mainnet" branch no longer compiles with older Aptos CLIs.
+rev = "acea17645546fa9f6bc5ea80a8398b1691822e1a"
 subdir = "aptos-framework"
 
 [dev-dependencies]

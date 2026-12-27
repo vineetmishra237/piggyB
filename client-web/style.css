@@ -188,3 +188,9 @@ hr {
 .hidden {
   display: none !important;
 }
+
+.hidden { display: none !important; }
+button.link-button { width: auto; padding: 2px 8px; margin: 0; background: none; color: #888; font-size: 0.75em; text-decoration: underline; box-shadow: none; }
+button.link-button:hover { background: none; color: #333; }
+.muted { display: block; margin: 4px 0; color: #888; font-size: 0.8em; text-align: center; }
+button.btn-danger { color: #8a1020; }

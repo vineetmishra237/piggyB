@@ -13,79 +13,42 @@ PiggyB is a decentralized savings dApp built on the Aptos blockchain. It allows 
 
 ## Smart Contract
 
-- Written in Move (`sources/gullak.move`)
-- Deployed on Aptos blockchain
-- Supports all piggy bank operations and view functions
+- Written in Move (`sources/gullak.move`), tested in `tests/`
+- The deposit vault is created automatically when the module is published
+- Time locks block `withdraw` and `break_piggy_bank`. `emergency_withdraw_all` deliberately ignores them
+- Not currently deployed: run `scripts/deploy.sh` (below)
 
-## Frontends
+## Deploy
 
-### Chrome Extension
+Needs the [Aptos CLI](https://aptos.dev/build/cli).
 
-- Located in `client/`
-- Popup UI for wallet connection, piggy bank management, and contract interaction
-- Works with Aptos-compatible browser wallets (e.g., Petra, Martian)
-
-### Web App
-
-- Located in `client-web/`
-- Modern responsive web interface
-- Connects to Aptos wallets via `window.aptos` API
-
-## Project Structure
-
-```
-/Move.toml                # Move project config
-/sources/                 # Move smart contract source code
-/client/                  # Chrome extension frontend
-/client-web/              # Web app frontend
-/build/                   # Compiled contract artifacts
-/tests/                   # (Optional) Test scripts
+```bash
+scripts/deploy.sh
 ```
 
-## Requirements
+The script creates a `piggyb` testnet profile if you have none, runs the tests, publishes, and writes the new address into `client/config.js` and `client-web/config.js`. The account needs testnet APT from https://aptos.dev/network/faucet.
 
-- Aptos wallet browser extension (e.g., Petra, Martian)
-- Node.js (for contract deployment, if needed)
-- Aptos CLI (for contract deployment)
+## Run the Web App
 
-## Getting Started
+```bash
+python3 -m http.server 5500 --directory client-web
+```
 
-### 1. Deploy the Smart Contract
+Open http://localhost:5500 in a browser with [Petra](https://petra.app) set to **Testnet**. Opening `index.html` straight from disk may not work, because wallets often skip `file://` pages.
 
-- Edit and deploy `sources/gullak.move` to Aptos using the Aptos CLI or your preferred tool.
-- Update the contract address in frontend files (`client/popup.js` and `client-web/app.js`).
+## Use the Chrome Extension
 
-### 2. Use the Chrome Extension
+1. Open `chrome://extensions`, turn on Developer mode, and load `client/` as an unpacked extension.
+2. Open any regular `https` page, then click the extension. It reaches your wallet through that page.
+3. If the popup closes while you approve a transaction, reopen it to see the updated balance.
 
-- Load the `client/` folder as an unpacked extension in Chrome.
-- Open the popup and connect your Aptos wallet.
-- Create, deposit, withdraw, and manage your piggy bank.
+## Development
 
-### 3. Use the Web App
+```bash
+aptos move test
+```
 
-- Open `client-web/index.html` in your browser (with an Aptos wallet extension installed).
-- Connect your wallet and interact with your piggy bank.
-
-## Setup
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/vineetmishra237/piggyB.git
-   cd piggyB
-   ```
-2. Install dependencies for contract development (if needed):
-   ```bash
-   # For Move CLI
-   aptos move compile
-   # For frontend (optional, if you want to use npm tooling)
-   cd client-web
-   npm install # if you add npm-based tooling
-   ```
-3. Deploy the Move contract to Aptos testnet/mainnet:
-   ```bash
-   aptos move publish --profile default
-   ```
-4. Update the contract address in `client/popup.js` and `client-web/app.js`.
+`config.js`, `piggy.js` and `ui.js` are identical in `client/` and `client-web/`. Edit one and copy it to the other. Only `app.js` and `popup.js` differ.
 
 ## Interacting with the Contract
 
@@ -146,29 +109,3 @@ Below is an example workflow for using the PiggiB Move contract. Replace `<deplo
 ## License
 
 MIT
-
----
-
-Testnet Account
-
-```
-0x8fdc05f62b24f7e21c7f3e64666f4012813edeafffce50757775d837e11b6d47
-```
-
-Transaction submitted: [View on Aptos Explorer](https://explorer.aptoslabs.com/txn/0xac83b777717e32e20528a2c092840cc0d7556ee9ecbe4effe65469fc6aef67dc?network=testnet)
-
-```json
-{
-  "Result": {
-    "transaction_hash": "0xac83b777717e32e20528a2c092840cc0d7556ee9ecbe4effe65469fc6aef67dc",
-    "gas_used": 3613,
-    "gas_unit_price": 100,
-    "sender": "8fdc05f62b24f7e21c7f3e64666f4012813edeafffce50757775d837e11b6d47",
-    "sequence_number": 0,
-    "success": true,
-    "timestamp_us": 1750534247438934,
-    "version": 6791030047,
-    "vm_status": "Executed successfully"
-  }
-}
-```
