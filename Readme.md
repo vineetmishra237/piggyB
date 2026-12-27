@@ -16,7 +16,7 @@ PiggyB is a decentralized savings dApp built on the Aptos blockchain. It allows 
 - Written in Move (`sources/gullak.move`), tested in `tests/`
 - The deposit vault is created automatically when the module is published
 - Time locks block `withdraw` and `break_piggy_bank`. `emergency_withdraw_all` deliberately ignores them
-- Not currently deployed: run `scripts/deploy.sh` (below)
+- Deployed on testnet at [`0x8772fc5b3782b0b750e6c27a67ff79314173cb233e6b044e32c57f08a1092b1d`](https://explorer.aptoslabs.com/account/0x8772fc5b3782b0b750e6c27a67ff79314173cb233e6b044e32c57f08a1092b1d?network=testnet)
 
 ## Deploy
 

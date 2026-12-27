@@ -15,8 +15,10 @@ ADDRESS="0x$(aptos config show-profiles --profile "$PROFILE" | sed -n 's/.*"acco
 
 echo "Publishing from $ADDRESS. If it has no testnet APT, fund it at"
 echo "https://aptos.dev/network/faucet and run this script again."
-aptos move test
-aptos move publish --profile "$PROFILE" --named-addresses "gullak=$PROFILE"
+# Testnet rejects bytecode older than version 8, which older CLIs emit by default.
+VERSIONS=(--bytecode-version 8 --language-version 2.2)
+aptos move test "${VERSIONS[@]}"
+aptos move publish --profile "$PROFILE" --named-addresses "gullak=$PROFILE" "${VERSIONS[@]}"
 
 for file in client/config.js client-web/config.js; do
   sed -i.bak "s/moduleAddress: \"[^\"]*\"/moduleAddress: \"$ADDRESS\"/" "$file" && rm "$file.bak"
