@@ -1,110 +1,103 @@
-# PiggyB: Advanced Aptos Piggy Bank
+# PiggiB
 
-PiggyB is a decentralized savings dApp built on the Aptos blockchain. It allows users to create personal piggy banks, set savings goals, time-lock their funds, and manage deposits and withdrawals securely using Move smart contracts.
+A piggy bank on the [Aptos](https://aptos.dev) blockchain. Set a savings goal, lock your APT for a while if you like, and save towards it from a web app or a Chrome extension.
+
+Live on **Aptos testnet**: [`0x8772fc5b…2b1d`](https://explorer.aptoslabs.com/account/0x8772fc5b3782b0b750e6c27a67ff79314173cb233e6b044e32c57f08a1092b1d?network=testnet)
+
+<img src="docs/dashboard.png" alt="PiggiB dashboard showing 0.75 of a 2 APT goal" width="360">
 
 ## Features
 
-- **Create a Piggy Bank:** Set a savings goal and optional lock duration for your funds.
-- **Deposit & Withdraw:** Add or withdraw Aptos coins (APT) from your piggy bank, with lock enforcement.
-- **Break Piggy Bank:** Withdraw all funds and close your piggy bank at any time (if unlocked).
-- **Emergency Withdraw:** Instantly withdraw all funds in emergencies.
-- **Progress Tracking:** View your balance, goal, progress, and lock status in a modern dashboard.
-- **Web & Extension Frontends:** Use PiggyB as a Chrome extension or standalone web app.
+- One piggy bank per account, with a savings goal and an optional time lock of up to 3650 days (the limit set by the apps)
+- Deposit, withdraw, or break the piggy bank to get everything back
+- Emergency withdrawal that works even while locked
+- Progress bar, deposit count, dates, wallet balance and a link to your last transaction
 
-## Smart Contract
+## Quick start
 
-- Written in Move (`sources/gullak.move`), tested in `tests/`
-- The deposit vault is created automatically when the module is published
-- Time locks block `withdraw` and `break_piggy_bank`. `emergency_withdraw_all` deliberately ignores them
-- Deployed on testnet at [`0x8772fc5b3782b0b750e6c27a67ff79314173cb233e6b044e32c57f08a1092b1d`](https://explorer.aptoslabs.com/account/0x8772fc5b3782b0b750e6c27a67ff79314173cb233e6b044e32c57f08a1092b1d?network=testnet)
-
-## Deploy
-
-Needs the [Aptos CLI](https://aptos.dev/build/cli).
+You need [Petra](https://petra.app) (or another wallet that supports the Aptos wallet standard) set to **Testnet**, with some [testnet APT](https://aptos.dev/network/faucet).
 
 ```bash
-scripts/deploy.sh
-```
-
-The script creates a `piggyb` testnet profile if you have none, runs the tests, publishes, and writes the new address into `client/config.js` and `client-web/config.js`. The account needs testnet APT from https://aptos.dev/network/faucet.
-
-## Run the Web App
-
-```bash
+git clone https://github.com/vineetmishra237/piggyB.git
+cd piggyB
 python3 -m http.server 5500 --directory client-web
 ```
 
-Open http://localhost:5500 in a browser with [Petra](https://petra.app) set to **Testnet**. Opening `index.html` straight from disk may not work, because wallets often skip `file://` pages.
+Open http://localhost:5500 and click **Connect Wallet**. Serve the page this way rather than opening the file directly, because wallets often skip `file://` pages.
 
-## Use the Chrome Extension
+### Chrome extension
 
-1. Open `chrome://extensions`, turn on Developer mode, and load `client/` as an unpacked extension.
-2. Open any regular `https` page, then click the extension. It reaches your wallet through that page.
-3. If the popup closes while you approve a transaction, reopen it to see the updated balance.
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the `client/` folder.
+3. Open any regular `https` website, then click the PiggiB icon. The extension reaches your wallet through that page.
+
+If the popup closes while you approve a transaction, open it again to see the new balance.
+
+## Time locks
+
+| Action | While locked |
+|---|---|
+| Deposit | Allowed |
+| Withdraw | Blocked |
+| Break piggy bank | Blocked |
+| Emergency withdraw | **Allowed** |
+
+Emergency withdrawal is deliberate, so you can always recover your own funds. The lock is a commitment aid, not a guarantee.
+
+## Smart contract
+
+Module `piggy_bank`, in [`sources/gullak.move`](sources/gullak.move). Amounts are in octas (1 APT = 100,000,000 octas).
+
+| Entry function | Arguments | Does |
+|---|---|---|
+| `create_piggy_bank` | `goal_amount`, `lock_duration_seconds` | Opens your piggy bank |
+| `deposit` | `amount` | Moves APT into the vault |
+| `withdraw` | `amount` | Takes APT out, once unlocked |
+| `break_piggy_bank` | none | Returns everything and closes it, once unlocked |
+| `emergency_withdraw_all` | none | Returns everything, ignoring the lock |
+
+View functions: `piggy_bank_exists`, `get_piggy_bank_info`, `get_balance`, `get_progress_percentage`, `is_goal_reached`, `is_unlocked`, `get_time_until_unlock`, `get_vault_address`, `get_vault_balance`.
+
+`get_piggy_bank_info` returns `(balance, goal_amount, created_at, last_deposit_at, is_locked, unlock_time, deposit_count)`.
 
 ## Development
+
+You need the [Aptos CLI](https://aptos.dev/build/cli).
 
 ```bash
 aptos move test
 ```
 
-`config.js`, `piggy.js` and `ui.js` are identical in `client/` and `client-web/`. Edit one and copy it to the other. Only `app.js` and `popup.js` differ.
+The Aptos framework is pinned to a specific commit in `Move.toml`, so that the build does not break when the framework moves ahead of your CLI.
 
-## Interacting with the Contract
+### Deploy your own copy
 
-- Use the Chrome extension (`client/`) or web app (`client-web/`) to interact with your PiggiB.
-- Supported actions:
-  - Create your PiggiB (one per user)
-  - Deposit APT
-  - Withdraw APT (if unlocked)
-  - Break PiggiB (withdraw all and close)
-  - Emergency withdraw all
-  - View your goal, balance, and progress
+```bash
+scripts/deploy.sh
+```
 
-## Example Workflow
+The script creates a `piggyb` testnet profile if you have none, runs the tests, publishes the contract and writes your address into both `config.js` files. Fund the account at the [faucet](https://aptos.dev/network/faucet) and run it again if publishing fails for lack of APT.
 
-Below is an example workflow for using the PiggiB Move contract. Replace `<deployed_address>` with your actual contract address and provide the required arguments as needed.
+The profile's private key is stored in `.aptos/`, which git ignores. Keep it safe: you need it to upgrade the contract.
 
-1. **Create Your PiggiB (Piggy Bank)** (run once per user):
-   ```bash
-   aptos move run --function-id '<deployed_address>::piggy_bank::create_piggy_bank' --args <goal_amount_in_octas> <lock_duration_seconds>
-   ```
-   - `<goal_amount_in_octas>`: Your savings goal in Octas (1 APT = 100,000,000 Octas)
-   - `<lock_duration_seconds>`: Lock duration in seconds (0 for no lock)
+## Project layout
 
-2. **Deposit Funds:**
-   ```bash
-   aptos move run --function-id '<deployed_address>::piggy_bank::deposit' --args <amount_in_octas>
-   ```
-   - `<amount_in_octas>`: Amount to deposit in Octas
+```
+sources/       Move contract
+tests/         Move unit tests
+scripts/       deploy.sh
+client-web/    Web app
+client/        Chrome extension
+docs/          Screenshot
+```
 
-3. **Withdraw Funds:**
-   ```bash
-   aptos move run --function-id '<deployed_address>::piggy_bank::withdraw' --args <amount_in_octas>
-   ```
-   - `<amount_in_octas>`: Amount to withdraw in Octas (must be unlocked and have sufficient balance)
+`config.js`, `piggy.js` (chain and wallet calls) and `ui.js` (page logic) are identical in `client/` and `client-web/`. If you change one, copy it to the other. Only `app.js` and `popup.js` differ.
 
-4. **Break PiggiB (Withdraw All & Close):**
-   ```bash
-   aptos move run --function-id '<deployed_address>::piggy_bank::break_piggy_bank'
-   ```
+## Limitations
 
-5. **Emergency Withdraw All:**
-   ```bash
-   aptos move run --function-id '<deployed_address>::piggy_bank::emergency_withdraw_all'
-   ```
-
-6. **View PiggiB Info:**
-   ```bash
-   aptos move view --function-id '<deployed_address>::piggy_bank::get_piggy_bank_info' --args <user_address>
-   ```
-   - Returns: (balance, goal_amount, created_at, last_deposit_at, is_locked, unlock_time, deposit_count)
-
-7. **Check if PiggiB Exists:**
-   ```bash
-   aptos move view --function-id '<deployed_address>::piggy_bank::piggy_bank_exists' --args <user_address>
-   ```
-   - Returns: true/false
+- A testnet project that has **not been audited**. Do not use it with real money as it stands.
+- All deposits sit in one vault controlled by the contract. Whoever holds the publisher key can upgrade the contract, so users have to trust that person.
+- Testnet can be reset, which removes the deployment. Run `scripts/deploy.sh` again if that happens.
 
 ## License
 
